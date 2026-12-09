@@ -105,6 +105,7 @@ export class GaussianBlurBackgroundProcessor extends BackgroundProcessor<Gaussia
     );
 
     const backgroundProcessorPipeline = new BackgroundProcessorPipelineOrProxy({
+      alphaHoleFill: options.alphaHoleFill !== false,
       assetsPath,
       blurFilterRadius,
       bokeh: resolvedBokeh,

@@ -13,6 +13,8 @@ import { PostProcessingStage } from './PostProcessingStage';
 export interface BackgroundProcessorPipelineOptions {
   assetsPath: string;
   deferInputFrameDownscale: boolean;
+  alphaHoleFill?: boolean;
+  holeFill?: boolean;
   hysteresis?: boolean | HysteresisConfig;
   maskBlurRadius: number;
 }
@@ -40,7 +42,9 @@ export abstract class BackgroundProcessorPipeline extends Pipeline {
 
     const {
       assetsPath,
+      alphaHoleFill = false,
       deferInputFrameDownscale,
+      holeFill = false,
       hysteresis = true,
       maskBlurRadius
     } = options;
@@ -62,7 +66,9 @@ export abstract class BackgroundProcessorPipeline extends Pipeline {
       this._outputCanvas,
       maskBlurRadius,
       (inputFrame?: InputFrame): void => this._setBackground(inputFrame),
-      resolvedHysteresis
+      resolvedHysteresis,
+      holeFill,
+      alphaHoleFill
     ));
   }
 
@@ -176,6 +182,12 @@ export abstract class BackgroundProcessorPipeline extends Pipeline {
   }
 
   // Async for interface compatibility with BackgroundProcessorPipelineProxy
+  async setAlphaHoleFill(enabled: boolean): Promise<void> {
+    (this._stages[1] as PostProcessingStage)
+      .updateAlphaHoleFill(enabled);
+  }
+
+  // Async for interface compatibility with BackgroundProcessorPipelineProxy
   async setHysteresis(config: false | HysteresisConfig): Promise<void> {
     (this._stages[1] as PostProcessingStage)
       .updateHysteresis(config);
@@ -184,6 +196,11 @@ export abstract class BackgroundProcessorPipeline extends Pipeline {
   async setMaskBlurRadius(radius: number): Promise<void> {
     (this._stages[1] as PostProcessingStage)
       .updateMaskBlurRadius(radius);
+  }
+
+  protected _updateHoleFill(enabled: boolean): void {
+    (this._stages[1] as PostProcessingStage)
+      .updateHoleFill(enabled);
   }
 
   protected abstract _setBackground(inputFrame?: InputFrame): void;

@@ -24,6 +24,17 @@ export interface VirtualBackgroundProcessorOptions extends BackgroundProcessorOp
    * ```
    */
   fitType?: ImageFit;
+
+  /**
+   * Whether to remove the old background's colour from the soft edge of the person, which
+   * removes the whitish outline/haze around the person. Only the WebGL2 [[Pipeline]] supports
+   * this option.
+   * @default
+   * ```html
+   * true
+   * ```
+   */
+  holeFill?: boolean;
 }
 
 /**
@@ -73,6 +84,7 @@ export interface VirtualBackgroundProcessorOptions extends BackgroundProcessorOp
 export class VirtualBackgroundProcessor extends BackgroundProcessor<VirtualBackgroundProcessorPipeline | VirtualBackgroundProcessorPipelineProxy> {
   private _backgroundImage!: HTMLImageElement;
   private _fitType!: ImageFit;
+  private _holeFill!: boolean;
   // tslint:disable-next-line no-unused-variable
   private readonly _name: string = 'VirtualBackgroundProcessor';
 
@@ -86,6 +98,7 @@ export class VirtualBackgroundProcessor extends BackgroundProcessor<VirtualBackg
       backgroundImage,
       deferInputFrameDownscale = false,
       fitType = ImageFit.Fill,
+      holeFill = true,
       hysteresis = true,
       maskBlurRadius = MASK_BLUR_RADIUS,
       useWebWorker = true
@@ -101,9 +114,11 @@ export class VirtualBackgroundProcessor extends BackgroundProcessor<VirtualBackg
       : VirtualBackgroundProcessorPipeline;
 
     const backgroundProcessorPipeline = new VirtualBackgroundProcessorPipelineOrProxy({
+      alphaHoleFill: options.alphaHoleFill !== false,
       assetsPath,
       deferInputFrameDownscale,
       fitType,
+      holeFill: holeFill !== false,
       hysteresis,
       maskBlurRadius
     });
@@ -115,6 +130,7 @@ export class VirtualBackgroundProcessor extends BackgroundProcessor<VirtualBackg
 
     this.backgroundImage = backgroundImage;
     this.fitType = fitType;
+    this._holeFill = holeFill !== false;
   }
 
   /**
@@ -141,6 +157,29 @@ export class VirtualBackgroundProcessor extends BackgroundProcessor<VirtualBackg
     ).catch(() => {
       /* noop */
     });
+  }
+
+  /**
+   * Whether hole filling of the person's soft edge is enabled.
+   */
+  get holeFill(): boolean {
+    return this._holeFill;
+  }
+
+  /**
+   * Enable or disable hole filling of the person's soft edge.
+   */
+  set holeFill(enabled: boolean) {
+    enabled = enabled !== false;
+    if (enabled === this._holeFill) {
+      return;
+    }
+    this._holeFill = enabled;
+    this._backgroundProcessorPipeline
+      .setHoleFill(enabled)
+      .catch(() => {
+        /* noop */
+      });
   }
 
   /**

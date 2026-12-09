@@ -7,7 +7,9 @@ import { PersonMaskUpscalePipeline } from '../personmaskupscalepipeline';
  * @private
  */
 export class PostProcessingStage implements Pipeline.Stage {
+  private _alphaHoleFill: boolean;
   private _exposeMask: boolean = false;
+  private _holeFill: boolean;
   private _hysteresisEnabled: boolean;
   private _hysteresisHigh: number;
   private _hysteresisLow: number;
@@ -25,8 +27,12 @@ export class PostProcessingStage implements Pipeline.Stage {
     outputCanvas: OffscreenCanvas,
     maskBlurRadius: number,
     setBackground: (inputFrame?: InputFrame) => void,
-    hysteresis: false | HysteresisConfig = { high: HYSTERESIS_HIGH, low: HYSTERESIS_LOW }
+    hysteresis: false | HysteresisConfig = { high: HYSTERESIS_HIGH, low: HYSTERESIS_LOW },
+    holeFill: boolean = false,
+    alphaHoleFill: boolean = false
   ) {
+    this._alphaHoleFill = alphaHoleFill;
+    this._holeFill = holeFill;
     this._hysteresisEnabled = hysteresis !== false;
     this._hysteresisHigh = hysteresis ? hysteresis.high : HYSTERESIS_HIGH;
     this._hysteresisLow = hysteresis ? hysteresis.low : HYSTERESIS_LOW;
@@ -69,7 +75,9 @@ export class PostProcessingStage implements Pipeline.Stage {
 
   resetPersonMaskUpscalePipeline(): void {
     const {
+      _alphaHoleFill,
       _exposeMask,
+      _holeFill,
       _inputDimensions,
       _maskBlurRadius,
       _webgl2Canvas
@@ -79,7 +87,9 @@ export class PostProcessingStage implements Pipeline.Stage {
       _inputDimensions,
       _webgl2Canvas,
       _maskBlurRadius,
-      _exposeMask
+      _exposeMask,
+      _holeFill,
+      _alphaHoleFill
     );
     this._personMaskUpscalePipeline.updateBilateralFilterConfig({
       sigmaSpace: _maskBlurRadius
@@ -104,6 +114,34 @@ export class PostProcessingStage implements Pipeline.Stage {
       return;
     }
     this._exposeMask = expose;
+    if (this._personMaskUpscalePipeline) {
+      this.resetPersonMaskUpscalePipeline();
+    }
+  }
+
+  /**
+   * Enable or disable alpha hole fill (closing holes in the person mask).
+   * The upscale pipeline's stages differ, so a change rebuilds it.
+   */
+  updateAlphaHoleFill(enabled: boolean): void {
+    if (enabled === this._alphaHoleFill) {
+      return;
+    }
+    this._alphaHoleFill = enabled;
+    if (this._personMaskUpscalePipeline) {
+      this.resetPersonMaskUpscalePipeline();
+    }
+  }
+
+  /**
+   * Enable or disable hole fill (removing the old background's colour from
+   * the person's soft edge). A change rebuilds the upscale pipeline.
+   */
+  updateHoleFill(enabled: boolean): void {
+    if (enabled === this._holeFill) {
+      return;
+    }
+    this._holeFill = enabled;
     if (this._personMaskUpscalePipeline) {
       this.resetPersonMaskUpscalePipeline();
     }

@@ -14,11 +14,11 @@ export const MASK_TEXTURE_UNIT = 3;
  * @private
  */
 export class MaskBlitStage extends WebGL2Pipeline.ProcessingStage {
-  constructor(glOut: WebGL2RenderingContext) {
+  constructor(glOut: WebGL2RenderingContext, personUnit: number = MASK_TEXTURE_UNIT) {
     super(
       {
         textureName: 'u_person',
-        textureUnit: MASK_TEXTURE_UNIT
+        textureUnit: personUnit
       },
       {
         fragmentShaderSource: `#version 300 es

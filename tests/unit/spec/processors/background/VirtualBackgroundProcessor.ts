@@ -64,6 +64,64 @@ describe('VirtualBackgroundProcessor', () => {
     });
   });
 
+  describe('alphaHoleFill', () => {
+    const options = { assetsPath: 'foo', backgroundImage: { complete: true, naturalHeight: 1 }, useWebWorker: false } as any;
+
+    it('should default to true', () => {
+      assert.strictEqual(new VirtualBackgroundProcessor(options).alphaHoleFill, true);
+    });
+
+    [false, true].forEach((value) => {
+      it(`should be ${value} if alphaHoleFill in the constructor is ${value}`, () => {
+        assert.strictEqual(new VirtualBackgroundProcessor({ ...options, alphaHoleFill: value }).alphaHoleFill, value);
+      });
+    });
+
+    it('should update the pipeline only when the value changes', () => {
+      const processor = new VirtualBackgroundProcessor(options);
+      const calls: boolean[] = [];
+      (processor as any)._backgroundProcessorPipeline.setAlphaHoleFill = (enabled: boolean) => {
+        calls.push(enabled);
+        return Promise.resolve();
+      };
+      processor.alphaHoleFill = true;
+      processor.alphaHoleFill = false;
+      processor.alphaHoleFill = false;
+      processor.alphaHoleFill = true;
+      assert.deepStrictEqual(calls, [false, true]);
+      assert.strictEqual(processor.alphaHoleFill, true);
+    });
+  });
+
+  describe('holeFill', () => {
+    const options = { assetsPath: 'foo', backgroundImage: { complete: true, naturalHeight: 1 }, useWebWorker: false } as any;
+
+    it('should default to true', () => {
+      assert.strictEqual(new VirtualBackgroundProcessor(options).holeFill, true);
+    });
+
+    [false, true].forEach((value) => {
+      it(`should be ${value} if holeFill in the constructor is ${value}`, () => {
+        assert.strictEqual(new VirtualBackgroundProcessor({ ...options, holeFill: value }).holeFill, value);
+      });
+    });
+
+    it('should update the pipeline only when the value changes', () => {
+      const processor = new VirtualBackgroundProcessor(options);
+      const calls: boolean[] = [];
+      (processor as any)._backgroundProcessorPipeline.setHoleFill = (enabled: boolean) => {
+        calls.push(enabled);
+        return Promise.resolve();
+      };
+      processor.holeFill = true;
+      processor.holeFill = false;
+      processor.holeFill = false;
+      processor.holeFill = true;
+      assert.deepStrictEqual(calls, [false, true]);
+      assert.strictEqual(processor.holeFill, true);
+    });
+  });
+
   describe('_getFitPosition', () => {
     const options = { assetsPath: 'foo', backgroundImage: { complete: true, naturalHeight: 1 }, useWebWorker: false } as any;
     let processor: VirtualBackgroundProcessor;

@@ -1,5 +1,7 @@
 import { BilateralFilterConfig, Dimensions, InputFrame } from '../../../../types';
 import { WebGL2Pipeline } from '../../../pipelines';
+import { createAlphaClosingStages } from './AlphaClosingStages';
+import { createHoleFillStages, HOLE_FILL_PERSON_TEXTURE_UNIT } from './HoleFillStages';
 import { MaskBlitStage } from './MaskBlitStage';
 import { SinglePassBilateralFilterStage } from './SinglePassBilateralFilterStage';
 
@@ -18,7 +20,9 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
     inputDimensions: Dimensions,
     outputCanvas: OffscreenCanvas | HTMLCanvasElement,
     maskBlurRadius: number,
-    exposeMask: boolean = false
+    exposeMask: boolean = false,
+    holeFill: boolean = false,
+    alphaHoleFill: boolean = false
   ) {
     super();
     
@@ -29,7 +33,7 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       const glOut = outputCanvas.getContext('webgl2');
       if (glOut) {
         try {
-          this.initializeWebGL2Pipeline(glOut as WebGL2RenderingContext, exposeMask);
+          this.initializeWebGL2Pipeline(glOut as WebGL2RenderingContext, exposeMask, holeFill, alphaHoleFill);
         } catch (error) {
           // Release the stages built before the failure.
           this.cleanUp();
@@ -71,7 +75,12 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
     return this._maskTexture;
   }
 
-  private initializeWebGL2Pipeline(glOut: WebGL2RenderingContext, exposeMask: boolean): void {
+  private initializeWebGL2Pipeline(
+    glOut: WebGL2RenderingContext,
+    exposeMask: boolean,
+    holeFill: boolean,
+    alphaHoleFill: boolean
+  ): void {
     const outputDimensions = {
       height: this._outputCanvas.height,
       width: this._outputCanvas.width
@@ -90,7 +99,7 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       2
     ));
 
-    if (!exposeMask) {
+    if (!exposeMask && !holeFill && !alphaHoleFill) {
       this.addStage(new SinglePassBilateralFilterStage(
         glOut,
         'vertical',
@@ -102,8 +111,10 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       return;
     }
 
-    // With an exposed mask, the vertical pass renders to a (linearly
-    // filtered) texture on unit 3 and MaskBlitStage copies it to the canvas.
+    // Otherwise the vertical pass renders the upscaled, premultiplied person
+    // to a texture on unit 3 (linearly filtered when it is exposed), and the
+    // stages after it render the final result to the canvas.
+    const personUnit = HOLE_FILL_PERSON_TEXTURE_UNIT;
     const verticalStage = new SinglePassBilateralFilterStage(
       glOut,
       'vertical',
@@ -111,13 +122,42 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       this._inputDimensions,
       outputDimensions,
       2,
-      3,
-      'linear'
+      personUnit,
+      exposeMask ? 'linear' : 'nearest'
     );
     this.addStage(verticalStage);
-    this._frameTexture = inputStage.inputFrameTexture;
-    this._maskTexture = verticalStage.outputTexture;
-    this.addStage(new MaskBlitStage(glOut));
+
+    // The stage whose output texture is the final person mask, if exposed.
+    let maskStage: { outputTexture: WebGLTexture | null } = verticalStage;
+    let maskUnit = personUnit;
+
+    if (alphaHoleFill) {
+      // Park the closed person above the units the hole fill uses (4 to 14).
+      const closedPersonUnit = holeFill ? 15 : 4;
+      const closing = createAlphaClosingStages(
+        glOut,
+        outputDimensions,
+        personUnit,
+        holeFill || exposeMask
+          ? { filter: exposeMask ? 'linear' : 'nearest', type: 'texture', unit: closedPersonUnit }
+          : { type: 'canvas' }
+      );
+      closing.stages.forEach((stage) => this.addStage(stage));
+      maskStage = closing.apply;
+      maskUnit = closedPersonUnit;
+    }
+
+    if (holeFill) {
+      createHoleFillStages(glOut, outputDimensions, maskUnit)
+        .forEach((stage) => this.addStage(stage));
+    } else if (exposeMask) {
+      this.addStage(new MaskBlitStage(glOut, maskUnit));
+    }
+
+    if (exposeMask) {
+      this._frameTexture = inputStage.inputFrameTexture;
+      this._maskTexture = maskStage.outputTexture;
+    }
   }
 
   render(

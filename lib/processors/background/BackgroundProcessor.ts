@@ -10,6 +10,18 @@ import { BackgroundProcessorPipeline, BackgroundProcessorPipelineProxy } from '.
  */
 export interface BackgroundProcessorOptions {
   /**
+   * Whether to fill holes in the person mask: regions of low alpha, up to about 24 pixels across,
+   * that are surrounded by the person (a cheek the model is unsure about, say), so the background
+   * no longer shows through them. This runs after the mask has been upscaled, and is only
+   * supported by the WebGL2 [[Pipeline]].
+   * @default
+   * ```html
+   * true
+   * ```
+   */
+  alphaHoleFill?: boolean;
+
+  /**
    * The VideoProcessors load assets dynamically depending on certain browser features.
    * You need to serve all the assets and provide the root path so they can be referenced properly.
    * These assets can be copied from the `dist/build` folder which you can add as part of your deployment process.
@@ -91,6 +103,7 @@ export class BackgroundProcessor<T extends BackgroundProcessorPipeline | Backgro
   protected readonly _assetsPath: string;
   protected readonly _backgroundProcessorPipeline: T;
 
+  private _alphaHoleFill: boolean = true;
   private readonly _benchmark: Benchmark;
   private _deferInputFrameDownscale: boolean = false;
   private _hysteresis: false | HysteresisConfig = { high: HYSTERESIS_HIGH, low: HYSTERESIS_LOW };
@@ -112,6 +125,7 @@ export class BackgroundProcessor<T extends BackgroundProcessorPipeline | Backgro
     super();
 
     const {
+      alphaHoleFill = this._alphaHoleFill,
       assetsPath,
       deferInputFrameDownscale = this._deferInputFrameDownscale,
       hysteresis = true,
@@ -123,6 +137,8 @@ export class BackgroundProcessor<T extends BackgroundProcessorPipeline | Backgro
     }
 
     // Ensures assetsPath ends with a trailing slash ('/').
+    // The pipeline was already built with this value.
+    this._alphaHoleFill = alphaHoleFill !== false;
     this._assetsPath = assetsPath.replace(/([^/])$/, '$1/');
     this._backgroundProcessorPipeline = backgroundProcessorPipeline;
     // @ts-expect-error - _benchmark is a private property in the pipeline classes definition
@@ -130,6 +146,27 @@ export class BackgroundProcessor<T extends BackgroundProcessorPipeline | Backgro
     this.deferInputFrameDownscale = deferInputFrameDownscale;
     this.hysteresis = hysteresis;
     this.maskBlurRadius = maskBlurRadius;
+  }
+
+  /**
+   * Whether alpha hole filling of the person mask is enabled.
+   */
+  get alphaHoleFill(): boolean {
+    return this._alphaHoleFill;
+  }
+
+  /**
+   * Enable or disable alpha hole filling of the person mask.
+   */
+  set alphaHoleFill(enabled: boolean) {
+    enabled = enabled !== false;
+    if (enabled === this._alphaHoleFill) {
+      return;
+    }
+    this._alphaHoleFill = enabled;
+    this._backgroundProcessorPipeline.setAlphaHoleFill(enabled).catch((error) => {
+      console.warn('Failed to update alphaHoleFill on pipeline', error);
+    });
   }
 
   /**

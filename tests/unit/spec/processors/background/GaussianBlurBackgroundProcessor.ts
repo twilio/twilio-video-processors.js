@@ -41,6 +41,35 @@ describe('GaussianBlurBackgroundProcessor', () => {
     }
   });
 
+  describe('alphaHoleFill', () => {
+    const options = { assetsPath: 'foo', useWebWorker: false } as any;
+
+    it('should default to true', () => {
+      assert.strictEqual(new GaussianBlurBackgroundProcessor(options).alphaHoleFill, true);
+    });
+
+    [false, true].forEach((value) => {
+      it(`should be ${value} if alphaHoleFill in the constructor is ${value}`, () => {
+        assert.strictEqual(new GaussianBlurBackgroundProcessor({ ...options, alphaHoleFill: value }).alphaHoleFill, value);
+      });
+    });
+
+    it('should update the pipeline only when the value changes', () => {
+      const processor = new GaussianBlurBackgroundProcessor(options);
+      const calls: boolean[] = [];
+      (processor as any)._backgroundProcessorPipeline.setAlphaHoleFill = (enabled: boolean) => {
+        calls.push(enabled);
+        return Promise.resolve();
+      };
+      processor.alphaHoleFill = true;
+      processor.alphaHoleFill = false;
+      processor.alphaHoleFill = false;
+      processor.alphaHoleFill = true;
+      assert.deepStrictEqual(calls, [false, true]);
+      assert.strictEqual(processor.alphaHoleFill, true);
+    });
+  });
+
   describe('bokeh', () => {
     const options = { assetsPath: 'foo' };
     const defaults = { fillRatio: 0.25 };
