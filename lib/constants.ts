@@ -1,6 +1,14 @@
 import { Dimensions } from './types';
 
 export const BLUR_FILTER_RADIUS = 15;
+export const BOKEH_DISC_RADIUS_RATIO = 2;
+export const BOKEH_FILL_RATIO = 0.25;
+export const BOKEH_MAX_FILL_RATIO = 1;
+export const BOKEH_MAX_RADIUS = 64;
+export const BOKEH_MIN_FILL_RATIO = 0.05;
+export const BOKEH_MIN_RADIUS = 1;
+export const BOKEH_SCALE = 0.5;
+export const BOKEH_TAPS = 48;
 export const HYSTERESIS_HIGH = 180;
 export const HYSTERESIS_LOW = 80;
 export const MASK_BLUR_RADIUS = 8;

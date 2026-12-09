@@ -1,5 +1,6 @@
 import { BilateralFilterConfig, Dimensions, InputFrame } from '../../../../types';
 import { WebGL2Pipeline } from '../../../pipelines';
+import { MaskBlitStage } from './MaskBlitStage';
 import { SinglePassBilateralFilterStage } from './SinglePassBilateralFilterStage';
 
 /**
@@ -8,13 +9,16 @@ import { SinglePassBilateralFilterStage } from './SinglePassBilateralFilterStage
 export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
   private _outputCanvas: OffscreenCanvas | HTMLCanvasElement;
   private readonly _inputDimensions: Dimensions;
+  private _frameTexture: WebGLTexture | null = null;
   private _isWebGL2Supported: boolean = true;
   private _maskBlurRadius: number;
-  
+  private _maskTexture: WebGLTexture | null = null;
+
   constructor(
     inputDimensions: Dimensions,
     outputCanvas: OffscreenCanvas | HTMLCanvasElement,
-    maskBlurRadius: number
+    maskBlurRadius: number,
+    exposeMask: boolean = false
   ) {
     super();
     
@@ -25,10 +29,12 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       const glOut = outputCanvas.getContext('webgl2');
       if (glOut) {
         try {
-          this.initializeWebGL2Pipeline(glOut as WebGL2RenderingContext);
+          this.initializeWebGL2Pipeline(glOut as WebGL2RenderingContext, exposeMask);
         } catch (error) {
           // Release the stages built before the failure.
           this.cleanUp();
+          this._frameTexture = null;
+          this._maskTexture = null;
           this._isWebGL2Supported = false;
           // The WebGL2 context owns outputCanvas, so getContext('2d') on it returns null.
           this._outputCanvas = new OffscreenCanvas(outputCanvas.width, outputCanvas.height);
@@ -48,13 +54,31 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
     return this._outputCanvas;
   }
 
-  private initializeWebGL2Pipeline(glOut: WebGL2RenderingContext): void {
+  /**
+   * The full-resolution frame texture. Only available when the mask texture
+   * is exposed, and WebGL2 is in use.
+   */
+  get frameTexture(): WebGLTexture | null {
+    return this._frameTexture;
+  }
+
+  /**
+   * The upscaled, premultiplied person texture (alpha is the person mask),
+   * filtered LINEAR. Only available when the pipeline was built with
+   * exposeMask, and WebGL2 is in use.
+   */
+  get maskTexture(): WebGLTexture | null {
+    return this._maskTexture;
+  }
+
+  private initializeWebGL2Pipeline(glOut: WebGL2RenderingContext, exposeMask: boolean): void {
     const outputDimensions = {
       height: this._outputCanvas.height,
       width: this._outputCanvas.width
     };
 
-    this.addStage(new WebGL2Pipeline.InputStage(glOut));
+    const inputStage = new WebGL2Pipeline.InputStage(glOut);
+    this.addStage(inputStage);
 
     this.addStage(new SinglePassBilateralFilterStage(
       glOut,
@@ -66,14 +90,34 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       2
     ));
 
-    this.addStage(new SinglePassBilateralFilterStage(
+    if (!exposeMask) {
+      this.addStage(new SinglePassBilateralFilterStage(
+        glOut,
+        'vertical',
+        'canvas',
+        this._inputDimensions,
+        outputDimensions,
+        2
+      ));
+      return;
+    }
+
+    // With an exposed mask, the vertical pass renders to a (linearly
+    // filtered) texture on unit 3 and MaskBlitStage copies it to the canvas.
+    const verticalStage = new SinglePassBilateralFilterStage(
       glOut,
       'vertical',
-      'canvas',
+      'texture',
       this._inputDimensions,
       outputDimensions,
-      2
-    ));
+      2,
+      3,
+      'linear'
+    );
+    this.addStage(verticalStage);
+    this._frameTexture = inputStage.inputFrameTexture;
+    this._maskTexture = verticalStage.outputTexture;
+    this.addStage(new MaskBlitStage(glOut));
   }
 
   render(
@@ -125,12 +169,11 @@ export class PersonMaskUpscalePipeline extends WebGL2Pipeline {
       // SinglePassBilateralFilterStage is not supported in Canvas2D fallback
       return;
     }
-    const [
-      /* inputStage */,
-      ...bilateralFilterStages
-    ] = this._stages;
+    const bilateralFilterStages = this._stages.filter(
+      (stage): stage is SinglePassBilateralFilterStage => stage instanceof SinglePassBilateralFilterStage
+    );
 
-    (bilateralFilterStages as SinglePassBilateralFilterStage[]).forEach(
+    bilateralFilterStages.forEach(
       (stage) => {
         stage.updateSigmaColor(0.1);
         stage.updateSigmaSpace(sigmaSpace);

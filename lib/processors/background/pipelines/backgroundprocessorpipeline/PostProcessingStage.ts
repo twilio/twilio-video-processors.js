@@ -7,6 +7,7 @@ import { PersonMaskUpscalePipeline } from '../personmaskupscalepipeline';
  * @private
  */
 export class PostProcessingStage implements Pipeline.Stage {
+  private _exposeMask: boolean = false;
   private _hysteresisEnabled: boolean;
   private _hysteresisHigh: number;
   private _hysteresisLow: number;
@@ -68,6 +69,7 @@ export class PostProcessingStage implements Pipeline.Stage {
 
   resetPersonMaskUpscalePipeline(): void {
     const {
+      _exposeMask,
       _inputDimensions,
       _maskBlurRadius,
       _webgl2Canvas
@@ -76,11 +78,35 @@ export class PostProcessingStage implements Pipeline.Stage {
     this._personMaskUpscalePipeline = new PersonMaskUpscalePipeline(
       _inputDimensions,
       _webgl2Canvas,
-      _maskBlurRadius
+      _maskBlurRadius,
+      _exposeMask
     );
     this._personMaskUpscalePipeline.updateBilateralFilterConfig({
       sigmaSpace: _maskBlurRadius
     });
+  }
+
+  /**
+   * The current person mask upscale pipeline, or null before the first
+   * frame. It is replaced (and the old one cleaned up) on resize and reset,
+   * so hold on to it by identity to detect that.
+   */
+  get personMaskUpscalePipeline(): PersonMaskUpscalePipeline | null {
+    return this._personMaskUpscalePipeline;
+  }
+
+  /**
+   * Make the upscale pipeline expose its mask and frame textures to later
+   * pipelines (bokeh). Rebuilds the pipeline when this changes.
+   */
+  setExposeMask(expose: boolean): void {
+    if (this._exposeMask === expose) {
+      return;
+    }
+    this._exposeMask = expose;
+    if (this._personMaskUpscalePipeline) {
+      this.resetPersonMaskUpscalePipeline();
+    }
   }
 
   updateHysteresis(config: false | HysteresisConfig): void {

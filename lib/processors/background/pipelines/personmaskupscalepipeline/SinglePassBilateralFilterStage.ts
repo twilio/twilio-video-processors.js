@@ -29,7 +29,8 @@ export class SinglePassBilateralFilterStage extends WebGL2Pipeline.ProcessingSta
     inputDimensions: Dimensions,
     outputDimensions: Dimensions,
     inputTextureUnit: number,
-    outputTextureUnit = inputTextureUnit + 1
+    outputTextureUnit = inputTextureUnit + 1,
+    outputTextureFilter: 'linear' | 'nearest' = 'nearest'
   ) {
     const {
       height,
@@ -126,6 +127,7 @@ export class SinglePassBilateralFilterStage extends WebGL2Pipeline.ProcessingSta
         `,
         glOut,
         height,
+        textureFilter: outputTextureFilter,
         textureUnit: outputTextureUnit,
         type: outputType,
         width,

@@ -1,6 +1,7 @@
 import { Remote, wrap } from 'comlink';
 import { TWILIO_GAUSSIAN_BLUR_BACKGROUND_PROCESSOR_PIPELINE_WORKER } from '../../../../constants';
 import { CorsWorker } from '../../../../utils/CorsWorker';
+import { BokehConfig } from '../../../../types';
 import { BackgroundProcessorPipelineProxy } from './BackgroundProcessorPipeline.proxy';
 import { GaussianBlurBackgroundProcessorPipeline, GaussianBlurBackgroundProcessorPipelineOptions } from './GaussianBlurBackgroundProcessorPipeline';
 
@@ -24,6 +25,11 @@ export class GaussianBlurBackgroundProcessorPipelineProxy extends BackgroundProc
     });
     super(pipelineWorkerPromise);
     this._pipelineWorkerPromise = pipelineWorkerPromise;
+  }
+
+  async setBokeh(config: false | BokehConfig): Promise<void> {
+    const pipelineWorker = await this._pipelineWorkerPromise;
+    return pipelineWorker.setBokeh(config);
   }
 
   async setBlurFilterRadius(radius: number): Promise<void> {

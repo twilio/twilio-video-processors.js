@@ -9,6 +9,9 @@ Go to `${PROJECT_ROOT}/examples` and run `npm install`. It will install the depe
 Open `http://localhost:3000` in a Chrome tab. The app captures your camera upon loading and plays it in a `<video>` element. You can choose to enable, disable or update the background settings using the controls on the page. Additionally, you can specify the following url parameters:
 
 - `blurFilterRadius` - Radius of the background blur filter (default: 15)
+- `bokeh=true|false` - **(Blur background only, WebGL2)** Blur the background with a mask-driven circle-of-confusion bokeh so the person never bleeds into the background (default: true).
+- `bokehRadius` - Maximum bokeh blur radius in pixels, 1 to 64 (default: 2x `blurFilterRadius`)
+- `bokehFillRatio` - Fraction of the radius kept as blur right at the person's edge, 0.05 to 1 (default: 0.25)
 - `capFramerate` - Choose video capture frame rate (default: 30)
 - `capResolution=wxh` - Choose video capture resolution (default: 1280x720)
 - `deferInputFrameDownscale=true|false` - **(Chrome only)** Whether to calculate the person mask without waiting for the input frame to be downscaled (default: false)

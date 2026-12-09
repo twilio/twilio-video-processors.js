@@ -11,6 +11,7 @@ interface OutputConfig {
   fragmentShaderSource: string;
   glOut: WebGL2RenderingContext;
   height?: number;
+  textureFilter?: 'linear' | 'nearest';
   textureUnit?: number;
   type: 'canvas' | 'texture';
   uniformVars?: UniformVarInfo[];
@@ -54,6 +55,7 @@ export class WebGL2PipelineProcessingStage implements Pipeline.Stage {
     const {
       fragmentShaderSource,
       height = glOut.canvas.height,
+      textureFilter = 'nearest',
       textureUnit: outputTextureUnit = textureUnit + 1,
       type: outputType,
       uniformVars = [],
@@ -115,11 +117,16 @@ export class WebGL2PipelineProcessingStage implements Pipeline.Stage {
     )!;
 
     if (outputType === 'texture') {
+      const filter = textureFilter === 'linear'
+        ? glOut.LINEAR
+        : glOut.NEAREST;
       this._outputTexture = createTexture(
         glOut,
         glOut.RGBA8,
         width,
-        height
+        height,
+        filter,
+        filter
       );
       this._outputFramebuffer = glOut.createFramebuffer();
       glOut.bindFramebuffer(
@@ -154,15 +161,26 @@ export class WebGL2PipelineProcessingStage implements Pipeline.Stage {
     ]);
   }
 
+  /**
+   * The texture this stage renders to, or null if it renders to the canvas.
+   */
+  get outputTexture(): WebGLTexture | null {
+    return this._outputTexture;
+  }
+
   cleanUp(): void {
     const {
       _fragmentShader,
       _glOut,
+      _outputFramebuffer,
+      _outputTexture,
       _positionBuffer,
       _program,
       _texCoordBuffer,
       _vertexShader
     } = this;
+    _glOut.deleteFramebuffer(_outputFramebuffer);
+    _glOut.deleteTexture(_outputTexture);
     _glOut.deleteProgram(_program);
     _glOut.deleteBuffer(_texCoordBuffer);
     _glOut.deleteBuffer(_positionBuffer);

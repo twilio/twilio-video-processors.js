@@ -11,6 +11,9 @@ const bkgImages = new Map();
 
 const defaultParams = {
   blurFilterRadius: '15',
+  bokeh: 'true',
+  bokehFillRatio: '0.25',
+  bokehRadius: '',
   capFramerate: '30',
   capResolution: '1280x720',
   deferInputFrameDownscale: 'false',
@@ -60,6 +63,9 @@ const loadImage = async (name) => {
 }) => {
   const {
     blurFilterRadius,
+    bokeh,
+    bokehFillRatio,
+    bokehRadius,
     capFramerate,
     capResolution,
     deferInputFrameDownscale,
@@ -102,6 +108,18 @@ const loadImage = async (name) => {
     useWebWorker: JSON.parse(useWebWorker),
   };
 
+  // An empty radius lets the library derive it (2x blurFilterRadius).
+  const getBokehOption = () => {
+    if (JSON.parse(bokeh) === false) {
+      return false;
+    }
+    const option = { fillRatio: Number(bokehFillRatio) };
+    if (bokehRadius !== '') {
+      option.radius = Number(bokehRadius);
+    }
+    return option;
+  };
+
   let videoTrack = null;
   let gaussianBlurProcessor = null;
   let virtualBackgroundProcessor = null;
@@ -140,6 +158,7 @@ const loadImage = async (name) => {
       if (!gaussianBlurProcessor) {
         gaussianBlurProcessor = new GaussianBlurBackgroundProcessor({
           blurFilterRadius: Number(blurFilterRadius),
+          bokeh: getBokehOption(),
           ...processorOptions,
         });
         await gaussianBlurProcessor.loadModel();
