@@ -1,3 +1,14 @@
+3.3.0 (in progress)
+===============================
+
+### New Features
+* Added alpha hole filling to both background processors. Holes in the person mask up to about 24 pixels across that are surrounded by the person, such as a cheek the model is unsure about, are closed after the mask is upscaled, so the background no longer shows through them. **It is enabled by default.** New option:
+  * `alphaHoleFill` — Set to `false` to disable. Also available as the `alphaHoleFill` property on both processors.
+* `VirtualBackgroundProcessor` no longer leaves a whitish outline/haze of the old background around the person. The old background colour is removed from the soft edge of the person by estimating the nearby foreground and background colours (push-pull hole fill) and correcting only the background's contribution, so the pixel's own detail is kept. **It is enabled by default.** New option:
+  * `holeFill` — Set to `false` to disable. Also available as the `holeFill` property on `VirtualBackgroundProcessor`.
+* Added a circle-of-confusion bokeh blur to `GaussianBlurBackgroundProcessor`. The blur radius at each pixel follows the person mask: the background gets the full radius, which ramps down toward the person, and person pixels are never blended into the background, which removes the halo around the person. **It is enabled by default**, so existing blur backgrounds will look different (a disc bokeh instead of a Gaussian haze) and the cost per frame changes. Requires WebGL2; where it is unavailable, the uniform Gaussian blur is used as before. The mask carries no depth, so the blur is constant across the background and ramps down only near the person. New option:
+  * `bokeh` — Set to `true` (default) to enable with default settings, `false` to keep the uniform Gaussian blur, or `{ radius, fillRatio }` for custom settings (`radius` is 1–64 and defaults to 2x `blurFilterRadius`; `fillRatio` is 0.05–1 and defaults to `0.25`). It can also be changed at runtime through the `bokeh` property.
+
 3.2.1 (October 19, 2026)
 ===============================
 

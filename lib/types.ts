@@ -59,6 +59,29 @@ export interface HysteresisConfig {
 }
 
 /**
+ * Configuration for the bokeh background blur of the
+ * [[GaussianBlurBackgroundProcessor]]. Each pixel's blur radius (its circle
+ * of confusion) follows the person mask: the background gets the full
+ * radius, and the blur ramps down to zero toward the person, so the person
+ * never bleeds into the background. Requires WebGL2.
+ */
+export interface BokehConfig {
+  /**
+   * Maximum blur disc radius in output pixels, from 1 to 64. When omitted,
+   * it is derived from the processor's `blurFilterRadius`.
+   */
+  radius?: number;
+
+  /**
+   * Share of the radius kept for pixels under the person, from 0.05 to 1.
+   * Those pixels are hidden by the person, but this fills the soft edge
+   * of the person with background colour.
+   * @default 0.25
+   */
+  fillRatio?: number;
+}
+
+/**
  * ImageFit specifies the positioning of an image inside a viewport.
  */
 export enum ImageFit {

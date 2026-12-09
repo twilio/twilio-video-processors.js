@@ -204,4 +204,27 @@ describe('PostProcessingStage', () => {
       assert.deepStrictEqual(getAlphaValues(mask3), [0]);
     });
   });
+
+  describe('setExposeMask', () => {
+    it('should not rebuild the upscale pipeline before it exists', () => {
+      let resets = 0;
+      (stage as any).resetPersonMaskUpscalePipeline = () => { resets++; };
+      stage.setExposeMask(true);
+      assert.strictEqual(resets, 0);
+      assert.strictEqual((stage as any)._exposeMask, true);
+    });
+
+    it('should rebuild the upscale pipeline only when the value changes', () => {
+      let resets = 0;
+      (stage as any).resetPersonMaskUpscalePipeline = () => { resets++; };
+      (stage as any)._personMaskUpscalePipeline = {};
+      stage.setExposeMask(false);
+      assert.strictEqual(resets, 0);
+      stage.setExposeMask(true);
+      stage.setExposeMask(true);
+      assert.strictEqual(resets, 1);
+      stage.setExposeMask(false);
+      assert.strictEqual(resets, 2);
+    });
+  });
 });

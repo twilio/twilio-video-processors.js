@@ -31,6 +31,11 @@ export class BackgroundProcessorPipelineProxy {
     return outputFrame as ImageBitmap | null;
   }
 
+  async setAlphaHoleFill(enabled: boolean): Promise<void> {
+    const pipelineWorker = await this._pipelineWorkerPromise;
+    return pipelineWorker.setAlphaHoleFill(enabled);
+  }
+
   async setDeferInputFrameDownscale(defer: boolean): Promise<void> {
     const pipelineWorker = await this._pipelineWorkerPromise;
     return pipelineWorker.setDeferInputFrameDownscale(defer);

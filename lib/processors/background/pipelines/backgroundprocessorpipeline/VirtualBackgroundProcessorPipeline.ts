@@ -16,7 +16,8 @@ export class VirtualBackgroundProcessorPipeline extends BackgroundProcessorPipel
   private _fitType: ImageFit;
 
   constructor(options: VirtualBackgroundProcessorPipelineOptions) {
-    super(options);
+    // Only the virtual background shows old-background colour on the person's edge.
+    super({ holeFill: true, ...options });
 
     const {
       fitType
@@ -31,6 +32,10 @@ export class VirtualBackgroundProcessorPipeline extends BackgroundProcessorPipel
   ): Promise<void> {
     this._backgroundImage?.close();
     this._backgroundImage = backgroundImage;
+  }
+
+  async setHoleFill(enabled: boolean): Promise<void> {
+    this._updateHoleFill(enabled);
   }
 
   async setFitType(fitType: ImageFit): Promise<void> {

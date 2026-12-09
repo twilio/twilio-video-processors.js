@@ -19,6 +19,17 @@ pre#stats {
   font-size: 0.7em;
 }
 
+div#hole-fill-controls {
+  background-color: rgba(255, 255, 255, 0.6);
+  bottom: 5px;
+  display: flex;
+  font-size: 0.8em;
+  gap: 12px;
+  left: 5px;
+  padding: 6px 10px;
+  position: absolute;
+}
+
 div#backgrounds {
   position: absolute;
   top: 5px;

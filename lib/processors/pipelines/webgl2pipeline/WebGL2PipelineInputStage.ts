@@ -23,6 +23,13 @@ export class WebGL2PipelineInputStage implements Pipeline.Stage {
     )!;
   }
 
+  /**
+   * The texture holding the latest input frame.
+   */
+  get inputFrameTexture(): WebGLTexture {
+    return this._inputFrameTexture;
+  }
+
   cleanUp(): void {
     const {
       _glOut,

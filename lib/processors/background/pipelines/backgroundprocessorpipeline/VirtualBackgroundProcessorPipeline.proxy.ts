@@ -34,6 +34,11 @@ export class VirtualBackgroundProcessorPipelineProxy extends BackgroundProcessor
     );
   }
 
+  async setHoleFill(enabled: boolean): Promise<void> {
+    const pipelineWorker = await this._pipelineWorkerPromise;
+    return pipelineWorker.setHoleFill(enabled);
+  }
+
   async setFitType(fitType: ImageFit): Promise<void> {
     const pipelineWorker = await this._pipelineWorkerPromise;
     return pipelineWorker.setFitType(fitType);

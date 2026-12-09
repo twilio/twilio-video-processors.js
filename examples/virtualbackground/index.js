@@ -10,10 +10,15 @@ const assetsPath = '';
 const bkgImages = new Map();
 
 const defaultParams = {
+  alphaHoleFill: 'true',
   blurFilterRadius: '15',
+  bokeh: 'true',
+  bokehFillRatio: '0.25',
+  bokehRadius: '',
   capFramerate: '30',
   capResolution: '1280x720',
   deferInputFrameDownscale: 'false',
+  holeFill: 'true',
   maskBlurRadius: '8',
   hysteresis: 'true',
   hysteresisHigh: '180',
@@ -60,9 +65,14 @@ const loadImage = async (name) => {
 }) => {
   const {
     blurFilterRadius,
+    bokeh,
+    bokehFillRatio,
+    bokehRadius,
     capFramerate,
     capResolution,
+    alphaHoleFill,
     deferInputFrameDownscale,
+    holeFill,
     hysteresis,
     hysteresisHigh,
     hysteresisLow,
@@ -102,6 +112,44 @@ const loadImage = async (name) => {
     useWebWorker: JSON.parse(useWebWorker),
   };
 
+  // An empty radius lets the library derive it (2x blurFilterRadius).
+  const $bokeh = document.getElementById('bokeh-enabled');
+  $bokeh.checked = JSON.parse(bokeh) !== false;
+  const getBokehOption = () => {
+    if (!$bokeh.checked) {
+      return false;
+    }
+    const option = { fillRatio: Number(bokehFillRatio) };
+    if (bokehRadius !== '') {
+      option.radius = Number(bokehRadius);
+    }
+    return option;
+  };
+
+  const $alphaHoleFill = document.getElementById('alpha-hole-fill-enabled');
+  const $holeFill = document.getElementById('hole-fill-enabled');
+  $alphaHoleFill.checked = JSON.parse(alphaHoleFill) !== false;
+  $holeFill.checked = JSON.parse(holeFill) !== false;
+
+  // Alpha hole fill applies to both processors; hole fill to the virtual background only.
+  $alphaHoleFill.addEventListener('input', () => {
+    [gaussianBlurProcessor, virtualBackgroundProcessor].forEach((processor) => {
+      if (processor) {
+        processor.alphaHoleFill = $alphaHoleFill.checked;
+      }
+    });
+  });
+  $bokeh.addEventListener('input', () => {
+    if (gaussianBlurProcessor) {
+      gaussianBlurProcessor.bokeh = getBokehOption();
+    }
+  });
+  $holeFill.addEventListener('input', () => {
+    if (virtualBackgroundProcessor) {
+      virtualBackgroundProcessor.holeFill = $holeFill.checked;
+    }
+  });
+
   let videoTrack = null;
   let gaussianBlurProcessor = null;
   let virtualBackgroundProcessor = null;
@@ -139,7 +187,9 @@ const loadImage = async (name) => {
     } else if (bg === 'blur') {
       if (!gaussianBlurProcessor) {
         gaussianBlurProcessor = new GaussianBlurBackgroundProcessor({
+          alphaHoleFill: $alphaHoleFill.checked,
           blurFilterRadius: Number(blurFilterRadius),
+          bokeh: getBokehOption(),
           ...processorOptions,
         });
         await gaussianBlurProcessor.loadModel();
@@ -148,7 +198,9 @@ const loadImage = async (name) => {
     } else {
       if (!virtualBackgroundProcessor) {
         virtualBackgroundProcessor = new VirtualBackgroundProcessor({
+          alphaHoleFill: $alphaHoleFill.checked,
           backgroundImage: await loadImage(bg),
+          holeFill: $holeFill.checked,
           ...processorOptions,
         });
         await virtualBackgroundProcessor.loadModel();

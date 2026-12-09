@@ -1,4 +1,5 @@
-import { BLUR_FILTER_RADIUS, MASK_BLUR_RADIUS } from '../../constants';
+import { BLUR_FILTER_RADIUS, BOKEH_FILL_RATIO, BOKEH_MAX_FILL_RATIO, BOKEH_MAX_RADIUS, BOKEH_MIN_FILL_RATIO, BOKEH_MIN_RADIUS, MASK_BLUR_RADIUS } from '../../constants';
+import { BokehConfig } from '../../types';
 import { BackgroundProcessor, BackgroundProcessorOptions } from './BackgroundProcessor';
 import { GaussianBlurBackgroundProcessorPipeline, GaussianBlurBackgroundProcessorPipelineProxy } from './pipelines/backgroundprocessorpipeline';
 
@@ -14,6 +15,20 @@ export interface GaussianBlurBackgroundProcessorOptions extends BackgroundProces
    * ```
    */
   blurFilterRadius?: number;
+
+  /**
+   * Render the blurred background with a bokeh (circle of confusion) blur
+   * driven by the person mask: the background gets the full blur radius,
+   * which ramps down to zero toward the person, so the person never bleeds
+   * into the background. Set to `true` for default settings, `false` to use
+   * the uniform gaussian blur, or provide a {@link BokehConfig}. Requires
+   * WebGL2; where it is unavailable the uniform gaussian blur is used.
+   * @default
+   * ```html
+   * true
+   * ```
+   */
+  bokeh?: boolean | BokehConfig;
 }
 
 /**
@@ -58,6 +73,7 @@ export interface GaussianBlurBackgroundProcessorOptions extends BackgroundProces
  */
 export class GaussianBlurBackgroundProcessor extends BackgroundProcessor<GaussianBlurBackgroundProcessorPipeline | GaussianBlurBackgroundProcessorPipelineProxy> {
   private _blurFilterRadius: number = BLUR_FILTER_RADIUS;
+  private _bokeh: false | BokehConfig;
   // tslint:disable-next-line no-unused-variable
   private readonly _name: string = 'GaussianBlurBackgroundProcessor';
 
@@ -84,9 +100,15 @@ export class GaussianBlurBackgroundProcessor extends BackgroundProcessor<Gaussia
       ? GaussianBlurBackgroundProcessorPipelineProxy
       : GaussianBlurBackgroundProcessorPipeline;
 
+    const resolvedBokeh = GaussianBlurBackgroundProcessor._validateBokeh(
+      options.bokeh === undefined ? true : options.bokeh
+    );
+
     const backgroundProcessorPipeline = new BackgroundProcessorPipelineOrProxy({
+      alphaHoleFill: options.alphaHoleFill !== false,
       assetsPath,
       blurFilterRadius,
+      bokeh: resolvedBokeh,
       deferInputFrameDownscale,
       hysteresis,
       maskBlurRadius
@@ -97,7 +119,72 @@ export class GaussianBlurBackgroundProcessor extends BackgroundProcessor<Gaussia
       options
     );
 
+    this._bokeh = resolvedBokeh;
     this.blurFilterRadius = options.blurFilterRadius!;
+  }
+
+  /**
+   * The current bokeh configuration. Returns `false` when the uniform
+   * gaussian blur is used, or a {@link BokehConfig} when bokeh is enabled.
+   * `radius` is only present if it was set.
+   */
+  get bokeh(): false | BokehConfig {
+    return this._bokeh === false ? false : { ...this._bokeh };
+  }
+
+  /**
+   * Configure the bokeh background blur. Pass `true` for default settings,
+   * `false` to use the uniform gaussian blur, or a {@link BokehConfig}.
+   * Requires WebGL2; has no effect where it is unavailable.
+   */
+  set bokeh(value: boolean | BokehConfig) {
+    const resolved = GaussianBlurBackgroundProcessor._validateBokeh(value);
+    const prev = this._bokeh;
+    const changed = prev === false
+      ? resolved !== false
+      : resolved === false || prev.radius !== resolved.radius || prev.fillRatio !== resolved.fillRatio;
+
+    if (changed) {
+      this._bokeh = resolved;
+      this._backgroundProcessorPipeline.setBokeh(resolved).catch((error) => {
+        console.warn('Failed to update bokeh on pipeline', error);
+      });
+    }
+  }
+
+  /**
+   * @private
+   * Resolves a user-provided bokeh value. Invalid parts fall back to
+   * defaults with a warning (an omitted radius is derived by the pipeline
+   * from blurFilterRadius).
+   */
+  private static _validateBokeh(
+    value: boolean | BokehConfig
+  ): false | BokehConfig {
+    if (typeof value === 'boolean') {
+      return value ? { fillRatio: BOKEH_FILL_RATIO } : false;
+    }
+    if (!value || typeof value !== 'object') {
+      console.warn('Invalid bokeh value. Using defaults.');
+      return { fillRatio: BOKEH_FILL_RATIO };
+    }
+    const resolved: BokehConfig = { fillRatio: BOKEH_FILL_RATIO };
+    const { fillRatio, radius } = value;
+    if (fillRatio !== undefined) {
+      if (Number.isFinite(fillRatio)) {
+        resolved.fillRatio = Math.min(BOKEH_MAX_FILL_RATIO, Math.max(BOKEH_MIN_FILL_RATIO, fillRatio));
+      } else {
+        console.warn('Invalid bokeh fillRatio. Using default.');
+      }
+    }
+    if (radius !== undefined) {
+      if (Number.isFinite(radius)) {
+        resolved.radius = Math.min(BOKEH_MAX_RADIUS, Math.max(BOKEH_MIN_RADIUS, radius));
+      } else {
+        console.warn('Invalid bokeh radius. Using the radius derived from blurFilterRadius.');
+      }
+    }
+    return resolved;
   }
 
   /**
