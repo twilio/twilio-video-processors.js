@@ -14,7 +14,7 @@ The following Video Processors are provided to apply transformations and filters
 ## Prerequisites
 
 * [Twilio Video JavaScript SDK](https://github.com/twilio/twilio-video.js) (v2.29+)
-* [Node.js](https://nodejs.org) (v18+)
+* [Node.js](https://nodejs.org) (v22.13+)
 * NPM (v10+, comes installed with newer Node versions)
 
 ### Note
