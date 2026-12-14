@@ -1,3 +1,9 @@
+3.2.2 (in progress)
+===============================
+
+### Bug Fixes
+* Code scanners such as GitHub CodeQL no longer report a prototype pollution warning for `twilio-video-processors.js` and the web worker files in `dist/build`. The warning came from a message handler in the bundled Comlink library that this library never uses, and that handler has been removed.
+
 3.2.1 (October 19, 2026)
 ===============================
 
