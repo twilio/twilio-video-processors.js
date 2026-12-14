@@ -36,3 +36,4 @@ import './spec/processors/background/VirtualBackgroundProcessor';
 import './spec/utils/Benchmark';
 import './spec/utils/support';
 import './spec/scripts/check-version-bump';
+import './spec/comlink';

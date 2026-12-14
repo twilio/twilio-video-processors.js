@@ -1,0 +1,75 @@
+diff --git a/node_modules/comlink/dist/esm/comlink.js b/node_modules/comlink/dist/esm/comlink.js
+index 04cda61..61f6efd 100644
+--- a/node_modules/comlink/dist/esm/comlink.js
++++ b/node_modules/comlink/dist/esm/comlink.js
+@@ -2,6 +2,7 @@
+  * @license
+  * Copyright 2019 Google LLC
+  * SPDX-License-Identifier: Apache-2.0
++ * Modified by Twilio: removed the SET message handler from expose().
+  */
+ const proxyMarker = Symbol("Comlink.proxy");
+ const createEndpoint = Symbol("Comlink.endpoint");
+@@ -92,12 +93,6 @@ function expose(obj, ep = globalThis, allowedOrigins = ["*"]) {
+                         returnValue = rawValue;
+                     }
+                     break;
+-                case "SET" /* MessageType.SET */:
+-                    {
+-                        parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
+-                        returnValue = true;
+-                    }
+-                    break;
+                 case "APPLY" /* MessageType.APPLY */:
+                     {
+                         returnValue = rawValue.apply(parent, argumentList);
+diff --git a/node_modules/comlink/dist/esm/comlink.mjs b/node_modules/comlink/dist/esm/comlink.mjs
+index 8629767..8ba9505 100644
+--- a/node_modules/comlink/dist/esm/comlink.mjs
++++ b/node_modules/comlink/dist/esm/comlink.mjs
+@@ -2,6 +2,7 @@
+  * @license
+  * Copyright 2019 Google LLC
+  * SPDX-License-Identifier: Apache-2.0
++ * Modified by Twilio: removed the SET message handler from expose().
+  */
+ const proxyMarker = Symbol("Comlink.proxy");
+ const createEndpoint = Symbol("Comlink.endpoint");
+@@ -92,12 +93,6 @@ function expose(obj, ep = globalThis, allowedOrigins = ["*"]) {
+                         returnValue = rawValue;
+                     }
+                     break;
+-                case "SET" /* MessageType.SET */:
+-                    {
+-                        parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
+-                        returnValue = true;
+-                    }
+-                    break;
+                 case "APPLY" /* MessageType.APPLY */:
+                     {
+                         returnValue = rawValue.apply(parent, argumentList);
+diff --git a/node_modules/comlink/dist/umd/comlink.js b/node_modules/comlink/dist/umd/comlink.js
+index 3ffe7c5..2a27b4d 100644
+--- a/node_modules/comlink/dist/umd/comlink.js
++++ b/node_modules/comlink/dist/umd/comlink.js
+@@ -8,6 +8,7 @@
+      * @license
+      * Copyright 2019 Google LLC
+      * SPDX-License-Identifier: Apache-2.0
++     * Modified by Twilio: removed the SET message handler from expose().
+      */
+     const proxyMarker = Symbol("Comlink.proxy");
+     const createEndpoint = Symbol("Comlink.endpoint");
+@@ -98,12 +99,6 @@
+                             returnValue = rawValue;
+                         }
+                         break;
+-                    case "SET" /* MessageType.SET */:
+-                        {
+-                            parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
+-                            returnValue = true;
+-                        }
+-                        break;
+                     case "APPLY" /* MessageType.APPLY */:
+                         {
+                             returnValue = rawValue.apply(parent, argumentList);

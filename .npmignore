@@ -23,3 +23,4 @@ lib
 tsconfig.json
 tslint.json
 typedoc.json
+patches
