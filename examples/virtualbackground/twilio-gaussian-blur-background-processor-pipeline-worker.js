@@ -1,4 +1,4 @@
-/*! twilio-video-processors.js 3.2.1
+/*! twilio-video-processors.js 3.2.2
 
 The following license applies to all parts of this software except as
 documented below.
@@ -1699,6 +1699,7 @@ exports.isSupported = isBrowserSupported();
      * @license
      * Copyright 2019 Google LLC
      * SPDX-License-Identifier: Apache-2.0
+     * Modified by Twilio: removed the SET message handler from expose().
      */
     const proxyMarker = Symbol("Comlink.proxy");
     const createEndpoint = Symbol("Comlink.endpoint");
@@ -1787,12 +1788,6 @@ exports.isSupported = isBrowserSupported();
                     case "GET" /* MessageType.GET */:
                         {
                             returnValue = rawValue;
-                        }
-                        break;
-                    case "SET" /* MessageType.SET */:
-                        {
-                            parent[path.slice(-1)[0]] = fromWireValue(ev.data.value);
-                            returnValue = true;
                         }
                         break;
                     case "APPLY" /* MessageType.APPLY */:
